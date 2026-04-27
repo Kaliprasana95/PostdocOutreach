@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Postdoc Outreach Tracker - Cloud Sync</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #1e40af;
+            --primary-hover: #1e3a8a;
+            --secondary-color: #64748b;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --danger-color: #dc2626;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f4f8;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e40af 100%);
+            color: white;
+            padding: 30px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-text h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header-text p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .sync-status {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        .sync-indicator.syncing {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        #googleSignInButton {
+            min-width: 150px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .stat-card:nth-child(2) { border-left-color: var(--warning-color); }
+        .stat-card:nth-child(2) .stat-value { color: var(--warning-color); }
+        .stat-card:nth-child(3) { border-left-color: var(--success-color); }
+        .stat-card:nth-child(3) .stat-value { color: var(--success-color); }
+        .stat-card:nth-child(4) { border-left-color: var(--danger-color); }
+        .stat-card:nth-child(4) .stat-value { color: var(--danger-color); }
+
+        .controls {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group select,
+        .control-group input {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: var(--bg-primary);
+            transition: border-color 0.2s;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+        }
+
+        .universities-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .uni-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .uni-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .uni-rank {
+            display: inline-block;
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .uni-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .uni-country {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .uni-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .uni-stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .uni-stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .uni-stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: var(--bg-primary);
+            margin: 50px auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            box-shadow: var(--shadow-lg);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e40af 100%);
+            color: white;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .professor-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 15px;
+        }
+
+        .prof-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .prof-position {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .prof-interests {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 12px;
+            padding: 8px;
+            background: var(--bg-primary);
+            border-left: 3px solid var(--primary-color);
+            border-radius: 4px;
+        }
+
+        .prof-actions {
+            display: grid;
+            grid-template-columns: auto auto 1fr auto auto auto;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .prof-actions label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .prof-actions input {
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .prof-actions input[type="date"] {
+            flex: 1;
+        }
+
+        .prof-actions input[type="number"] {
+            width: 60px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+        }
+
+        .btn-success:hover {
+            background-color: #047857;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--border-color);
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .prof-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .universities-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-text">
+                <h1>🎓 Postdoc Outreach Tracker</h1>
+                <p>Track emails, manage follow-ups, and sync with Google Drive</p>
+            </div>
+            <div class="header-actions">
+                <div class="sync-status">
+                    <div class="sync-indicator" id="syncIndicator"></div>
+                    <span id="syncText">Loading...</span>
+                </div>
+                <div id="googleSignInButton"></div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Universities</div>
+                <div class="stat-value" id="totalUnis">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Professors</div>
+                <div class="stat-value" id="totalProfs">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Emails Sent</div>
+                <div class="stat-value" id="emailsSent">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Contacted This Week</div>
+                <div class="stat-value" id="thisWeek">0</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="sortSelect">Sort By</label>
+                <select id="sortSelect">
+                    <option value="rank">University Rank (Best First)</option>
+                    <option value="name">Name (A-Z)</option>
+                    <option value="recent">Recently Contacted</option>
+                    <option value="contacted">Most Contacted</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="filterSelect">Filter</label>
+                <select id="filterSelect">
+                    <option value="all">All Universities</option>
+                    <option value="contacted">Contacted</option>
+                    <option value="notcontacted">Not Yet Contacted</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="searchInput">Search</label>
+                <input type="text" id="searchInput" placeholder="University, professor name...">
+            </div>
+
+            <div class="control-group">
+                <label for="countryFilter">Country</label>
+                <select id="countryFilter">
+                    <option value="">All Countries</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="universities-container" id="universitiesGrid"></div>
+    </div>
+
+    <div id="universityModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalUniversityName"></h2>
+                    <p id="modalUniversityCountry"></p>
+                </div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const CLIENT_ID = '381628681298-v8rvvd8l9ao64fba2gutn9gb70fqicsl.apps.googleusercontent.com';
+        const SCOPES = 'https://www.googleapis.com/auth/drive.file';
+        const FILENAME = 'postdoc_tracker_data.json';
+
+        let googleAuth = null;
+        let driveFileId = null;
+        let contacts = {};
+        let countries = new Set();
+        let appInitialized = false;
+
+        const universityData = {"University of Wisconsin-Madison":{"rank":83,"subject_rank":"101-150","country":"USA","professors":[{"name":"David A. Noyce","position":"Executive Associate Dean and Arthur F. Hawnn Professor","interests":"Advanced Traffic Operations, Vehicle-to-Vehicle and Vehicle-to-Infrastructure Communication Technology, Transportation and Construction Safety, Pedestrian and Bicycle Operations and Safety, Driver Behavior and Driving Simulation, Protected/Permissive Left-turn Displays and Operations, Transportation and Building Construction Productivity, Schedule Compression, and Leadership, Crash reconstruction","mail_count":0}]},
+        "University of Michigan-Ann Arbor":{"rank":25,"subject_rank":34,"country":"USA","professors":[{"name":"Henry Liu","position":"PROFESSOR AND DIRECTOR OF MCITY","interests":"Interdisciplinary research at the interface between Transportation Engineering, Automotive Engineering, and Artificial Intelligence","mail_count":0}]},
+        "The University of Queensland":{"rank":50,"subject_rank":36,"country":"Australia","professors":[{"name":"Professor Mark Hickman","position":"Professor & Chair of Transport Eng","interests":"Public transit planning and operations, urban transportation planning, remote sensing technology for traffic management","mail_count":0}]},
+        "UNSW Sydney":{"rank":45,"subject_rank":13,"country":"Australia","professors":[{"name":"Professor Vinayak Dixit","position":"Professor","interests":"Risk in transportation infrastructure, highway safety, travel time uncertainty","mail_count":0}]},
+        "University of California, Berkeley (UCB)":{"rank":27,"subject_rank":4,"country":"USA","professors":[{"name":"Joan Walker","position":"Professor","interests":"Methods, Travel behaviour, Transportation planning","mail_count":0}]},
+        "University of Toronto":{"rank":21,"subject_rank":19,"country":"Canada","professors":[{"name":"Marianne Hatzopoulou","position":"Professor","interests":"Traffic-Related Air Pollution, Urban Air Quality, Transportation Engineering","mail_count":0}]},
+        "Carnegie mellon university":{"rank":52,"subject_rank":"51-100","country":"USA","professors":[{"name":"Sean Qian","position":"Professor","interests":"Dynamic network modeling, Intelligent transportation systems, ML/AI applications","mail_count":0},{"name":"Corey Harper","position":"Assistant Professor","interests":"Sustainable transportation systems, Multi-modal transportation modeling","mail_count":1}]},
+        "Delft University of Technology":{"rank":61,"subject_rank":2,"country":"Netherlands","professors":[{"name":"Prof.dr. M.P. (Marjan) Hagenzieker","position":"Professor of Traffic Safety","interests":"Traffic and Transportation Safety Lab, Behavioural research","mail_count":1},{"name":"Dr.ir. H. (Haneen) Farah","position":"","interests":"Road user behaviour and traffic safety models","mail_count":4}]},
+        "Georgia Institute of Technology":{"rank":88,"subject_rank":20,"country":"USA","professors":[{"name":"Giovanni Circella","position":"Senior Research Engineer","interests":"Travel behavior analysis, Transportation planning, Land use interactions","mail_count":0}]},
+        "UCL":{"rank":9,"subject_rank":42,"country":"UK","professors":[{"name":"Bani Anvari","position":"Professor of Intelligent Mobility","interests":"Intelligent mobility, Driver and pedestrian interaction with autonomous vehicles","mail_count":0}]},
+        "University of Leeds":{"rank":75,"subject_rank":49,"country":"UK","professors":[{"name":"Professor Carlo Prato","position":"Professor of Transportation Engineering","interests":"Transport modelling, Travel behaviour, Network modelling, Traffic safety","mail_count":0}]},
+        "University of Alberta":{"rank":111,"subject_rank":"101-150","country":"Canada","professors":[{"name":"Karim El-Basyouny","position":"Associate Professor","interests":"Statistical analysis of crashes, Safety intervention analysis","mail_count":1}]}};
+
+        function initializeApp() {
+            if (appInitialized) return;
+            appInitialized = true;
+
+            for (const [uni, data] of Object.entries(universityData)) {
+                countries.add(data.country);
+                if (!contacts[uni]) {
+                    contacts[uni] = {
+                        professors: data.professors.map(p => ({
+                            name: p.name,
+                            position: p.position,
+                            interests: p.interests,
+                            dateContacted: null,
+                            emailCount: p.mail_count || 0
+                        }))
+                    };
+                }
+            }
+
+            populateCountryFilter();
+            updateStats();
+            render();
+            document.getElementById('syncText').textContent = 'Ready';
+        }
+
+        function populateCountryFilter() {
+            const countryFilter = document.getElementById('countryFilter');
+            const sortedCountries = Array.from(countries).sort();
+            sortedCountries.forEach(country => {
+                const option = document.createElement('option');
+                option.value = country;
+                option.textContent = country;
+                countryFilter.appendChild(option);
+            });
+        }
+
+        function updateStats() {
+            const allUniversities = Object.keys(universityData);
+            const allProfs = Object.values(contacts).reduce((sum, u) => sum + (u.professors ? u.professors.length : 0), 0);
+            const contacted = Object.values(contacts).reduce((sum, u) =>
+                sum + (u.professors ? u.professors.filter(p => p.emailCount > 0).length : 0), 0);
+            const totalEmails = Object.values(contacts).reduce((sum, u) =>
+                sum + (u.professors ? u.professors.reduce((s, p) => s + (p.emailCount || 0), 0) : 0), 0);
+
+            const now = new Date();
+            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            const thisWeekCount = Object.values(contacts).reduce((sum, u) =>
+                sum + (u.professors ? u.professors.filter(p => p.dateContacted && new Date(p.dateContacted) > weekAgo).length : 0), 0);
+
+            document.getElementById('totalUnis').textContent = allUniversities.length;
+            document.getElementById('totalProfs').textContent = allProfs;
+            document.getElementById('emailsSent').textContent = totalEmails;
+            document.getElementById('thisWeek').textContent = thisWeekCount;
+        }
+
+        function render() {
+            const sort = document.getElementById('sortSelect').value;
+            const filter = document.getElementById('filterSelect').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const country = document.getElementById('countryFilter').value;
+
+            let filtered = Object.entries(universityData).filter(([uni, data]) => {
+                // Ensure contacts[uni] exists
+                if (!contacts[uni]) {
+                    contacts[uni] = {
+                        professors: data.professors.map(p => ({
+                            name: p.name,
+                            position: p.position,
+                            interests: p.interests,
+                            dateContacted: null,
+                            emailCount: p.mail_count || 0
+                        }))
+                    };
+                }
+
+                const searchMatch = uni.toLowerCase().includes(search) ||
+                    (data.professors && data.professors.some(p => p.name.toLowerCase().includes(search)));
+                const countryMatch = !country || data.country === country;
+
+                if (!searchMatch || !countryMatch) return false;
+
+                const profList = contacts[uni].professors || [];
+                
+                if (filter === 'contacted') {
+                    return profList.some(p => p.emailCount > 0);
+                }
+                if (filter === 'notcontacted') {
+                    return !profList.some(p => p.emailCount > 0);
+                }
+                return true;
+            });
+
+            filtered.sort(([uniA, dataA], [uniB, dataB]) => {
+                if (sort === 'rank') {
+                    const rankA = (dataA.rank && typeof dataA.rank === 'number') ? dataA.rank : 999999;
+                    const rankB = (dataB.rank && typeof dataB.rank === 'number') ? dataB.rank : 999999;
+                    return rankA - rankB;
+                }
+                if (sort === 'name') return uniA.localeCompare(uniB);
+                if (sort === 'recent') {
+                    const profs_a = contacts[uniA].professors || [];
+                    const profs_b = contacts[uniB].professors || [];
+                    const dateA = profs_a.length > 0 ? Math.max(...profs_a.map(p => new Date(p.dateContacted || 0))) : new Date(0);
+                    const dateB = profs_b.length > 0 ? Math.max(...profs_b.map(p => new Date(p.dateContacted || 0))) : new Date(0);
+                    return dateB - dateA;
+                }
+                if (sort === 'contacted') {
+                    const profList_a = contacts[uniA].professors || [];
+                    const profList_b = contacts[uniB].professors || [];
+                    const countA = profList_a.filter(p => p.emailCount > 0).length;
+                    const countB = profList_b.filter(p => p.emailCount > 0).length;
+                    return countB - countA;
+                }
+                return 0;
+            });
+
+            const grid = document.getElementById('universitiesGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><p>No universities match your filters</p></div>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(([uni, data]) => {
+                const profList = contacts[uni].professors || [];
+                const contactedProfs = profList.filter(p => p.emailCount > 0).length;
+                const totalProfs = profList.length;
+                const totalEmails = profList.reduce((sum, p) => sum + (p.emailCount || 0), 0);
+                const rankText = data.rank ? `${data.rank}` : 'N/A';
+
+                return `
+                    <div class="uni-card" onclick="openModal('${uni.replace(/'/g, "\\'")}')">
+                        <div class="uni-rank">Rank: ${rankText}</div>
+                        <div class="uni-name">${uni}</div>
+                        <div class="uni-country">📍 ${data.country}</div>
+                        <div class="uni-stats">
+                            <div class="uni-stat-item">
+                                <div class="uni-stat-value">${contactedProfs}</div>
+                                <div class="uni-stat-label">Contacted</div>
+                            </div>
+                            <div class="uni-stat-item">
+                                <div class="uni-stat-value">${totalProfs}</div>
+                                <div class="uni-stat-label">Professors</div>
+                            </div>
+                            <div class="uni-stat-item">
+                                <div class="uni-stat-value">${totalEmails}</div>
+                                <div class="uni-stat-label">Emails</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openModal(uniName) {
+            const uni = universityData[uniName];
+            if (!uni) {
+                console.error('University not found:', uniName);
+                return;
+            }
+
+            if (!contacts[uniName]) {
+                contacts[uniName] = {
+                    professors: uni.professors.map(p => ({
+                        name: p.name,
+                        position: p.position,
+                        interests: p.interests,
+                        dateContacted: null,
+                        emailCount: p.mail_count || 0
+                    }))
+                };
+            }
+
+            const uniContacts = contacts[uniName];
+            if (!uniContacts || !uniContacts.professors || uniContacts.professors.length === 0) {
+                console.error('No professors found for:', uniName);
+                return;
+            }
+
+            const modal = document.getElementById('universityModal');
+            document.getElementById('modalUniversityName').textContent = uniName;
+            document.getElementById('modalUniversityCountry').textContent = `${uni.country} • Rank: ${uni.rank || 'N/A'}`;
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = uniContacts.professors.map((prof, i) => `
+                <div class="professor-item">
+                    <div class="prof-name">${prof.name}</div>
+                    <div class="prof-position">${prof.position}</div>
+                    ${prof.interests ? `<div class="prof-interests">${prof.interests}</div>` : ''}
+                    <div class="prof-actions">
+                        <label>Last Contact:</label>
+                        <input type="date" value="${prof.dateContacted || ''}" onchange="updateProf('${uniName.replace(/'/g, "\\'")}', ${i}, 'date', this.value)">
+                        <label>Count:</label>
+                        <input type="number" min="0" value="${prof.emailCount || 0}" onchange="updateProf('${uniName.replace(/'/g, "\\'")}', ${i}, 'count', this.value)">
+                        <button class="btn btn-success" onclick="updateProf('${uniName.replace(/'/g, "\\'")}', ${i}, 'increment', 1)">Mark Sent</button>
+                        <button class="btn btn-secondary" onclick="updateProf('${uniName.replace(/'/g, "\\'")}', ${i}, 'decrement', 1)">Undo</button>
+                    </div>
+                </div>
+            `).join('');
+
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('universityModal').style.display = 'none';
+        }
+
+        function updateProf(uniName, profIndex, field, value) {
+            const prof = contacts[uniName].professors[profIndex];
+            if (field === 'date') {
+                prof.dateContacted = value;
+            } else if (field === 'count') {
+                prof.emailCount = Math.max(0, parseInt(value) || 0);
+            } else if (field === 'increment') {
+                prof.emailCount = (prof.emailCount || 0) + 1;
+                prof.dateContacted = new Date().toISOString().split('T')[0];
+            } else if (field === 'decrement') {
+                prof.emailCount = Math.max(0, (prof.emailCount || 0) - 1);
+            }
+            updateStats();
+            saveToGoogleDrive();
+            openModal(uniName);
+        }
+
+        function initGoogle() {
+            if (typeof google === 'undefined') {
+                setTimeout(initGoogle, 500);
+                return;
+            }
+            
+            google.accounts.id.initialize({
+                client_id: CLIENT_ID,
+                callback: handleCredentialResponse
+            });
+            google.accounts.id.renderButton(
+                document.getElementById('googleSignInButton'),
+                { theme: 'outline', size: 'large' }
+            );
+
+            initializeApp();
+        }
+
+        function handleCredentialResponse(response) {
+            const token = response.credential;
+            initGapiClient(token);
+        }
+
+        function initGapiClient(token) {
+            if (typeof gapi === 'undefined') {
+                setTimeout(() => initGapiClient(token), 500);
+                return;
+            }
+            
+            gapi.load('client', async () => {
+                try {
+                    await gapi.client.init({
+                        apiKey: 'AIzaSyD9DgBXBWzYBz2M2jLc4hqhvH6fU3jN1zA',
+                        discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
+                    });
+                    
+                    googleAuth = { token };
+                    document.getElementById('syncText').textContent = 'Connected';
+                    loadFromGoogleDrive();
+                } catch (error) {
+                    console.error('GAPI init error:', error);
+                    document.getElementById('syncText').textContent = 'Auth Error';
+                }
+            });
+        }
+
+        async function loadFromGoogleDrive() {
+            if (!googleAuth) return;
+
+            try {
+                document.getElementById('syncIndicator').classList.add('syncing');
+                document.getElementById('syncText').textContent = 'Syncing...';
+
+                const files = await gapi.client.drive.files.list({
+                    q: `name='${FILENAME}' and trashed=false`,
+                    spaces: 'drive',
+                    fields: 'files(id, name)',
+                    pageSize: 1
+                });
+
+                if (files.result.files && files.result.files.length > 0) {
+                    driveFileId = files.result.files[0].id;
+                    const file = await gapi.client.drive.files.get({
+                        fileId: driveFileId,
+                        alt: 'media'
+                    });
+                    
+                    if (file.result) {
+                        contacts = file.result;
+                        localStorage.setItem('contacts', JSON.stringify(contacts));
+                        updateStats();
+                        render();
+                    }
+                }
+
+                document.getElementById('syncIndicator').classList.remove('syncing');
+                document.getElementById('syncText').textContent = 'Synced';
+            } catch (error) {
+                console.error('Load error:', error);
+                document.getElementById('syncIndicator').classList.remove('syncing');
+                document.getElementById('syncText').textContent = 'Sync Error';
+            }
+        }
+
+        async function saveToGoogleDrive() {
+            if (!googleAuth || !gapi.client.drive) return;
+
+            try {
+                const metadata = { name: FILENAME, mimeType: 'application/json' };
+                const file = new Blob([JSON.stringify(contacts, null, 2)], { type: 'application/json' });
+
+                if (driveFileId) {
+                    await gapi.client.drive.files.update({
+                        fileId: driveFileId,
+                        resource: metadata,
+                        media: { mimeType: 'application/json', body: file }
+                    });
+                } else {
+                    const result = await gapi.client.drive.files.create({
+                        resource: metadata,
+                        media: { mimeType: 'application/json', body: file }
+                    });
+                    driveFileId = result.result.id;
+                }
+                localStorage.setItem('contacts', JSON.stringify(contacts));
+            } catch (error) {
+                console.error('Save error:', error);
+            }
+        }
+
+        document.getElementById('sortSelect').addEventListener('change', render);
+        document.getElementById('filterSelect').addEventListener('change', render);
+        document.getElementById('searchInput').addEventListener('input', render);
+        document.getElementById('countryFilter').addEventListener('change', render);
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('universityModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGoogle);
+        } else {
+            initGoogle();
+        }
+    </script>
+</body>
+</html>
